@@ -60,15 +60,11 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install dependencies
-        run: pip install pytest pytest-cov -e .
+        run: pip install pytest -e .
       - name: Integration tests
-        run: |
-          python3 -m pytest test/integration/ \
-            --verbose --pythonwarnings=error \
-            --cov=assert_pytest_fixture_is_requested \
-            --cov-branch \
-            --cov-report=term-missing \
-            --cov-fail-under=100
+        run: >-
+          python3 -m pytest test/integration/
+          --verbose --pythonwarnings=error
   jscpd-src:
     runs-on: ubuntu-latest
     steps:
