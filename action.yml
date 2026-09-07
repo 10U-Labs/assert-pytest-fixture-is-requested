@@ -1,0 +1,71 @@
+---
+description: Assert every pytest fixture is asked for by something
+inputs:
+  annotate:
+    default: "true"
+    description: Print each finding as a GitHub Actions error annotation
+    required: false
+  defined-in:
+    description: Trees the own-tests exclusion applies to (space-separated)
+    required: false
+  dont-search-in:
+    description: >-
+      Paths whose requests do not credit their own package
+      (space-separated)
+    required: false
+  fail-fast:
+    default: "false"
+    description: Exit on first finding
+    required: false
+  import-mode:
+    default: importlib
+    description: The pytest import mode to collect under
+    required: false
+  pytest-arguments:
+    description: Further arguments for the collection (space-separated)
+    required: false
+  quiet:
+    default: "false"
+    description: Suppress output, exit code only
+    required: false
+  trees:
+    description: Trees to collect and read (space-separated)
+    required: true
+  verbose:
+    default: "false"
+    description: Show the collection totals, the findings and a summary
+    required: false
+  warn-only:
+    default: "false"
+    description: Always exit 0, report only
+    required: false
+name: Assert Pytest Fixture Is Requested
+runs:
+  steps:
+    - run: python3 -m pip install assert-pytest-fixture-is-requested
+      shell: bash
+    - run: |
+        ARGS="--import-mode=${{ inputs.import-mode }}"
+        [ "${{ inputs.annotate }}" = "true" ] && ARGS="$ARGS --annotate"
+        [ "${{ inputs.quiet }}" = "true" ] && ARGS="$ARGS --quiet"
+        [ "${{ inputs.verbose }}" = "true" ] && ARGS="$ARGS --verbose"
+        [ "${{ inputs.fail-fast }}" = "true" ] && ARGS="$ARGS --fail-fast"
+        [ "${{ inputs.warn-only }}" = "true" ] && ARGS="$ARGS --warn-only"
+        set -f
+        for tree in ${{ inputs.defined-in }}; do
+          ARGS="$ARGS --defined-in '$tree'"
+        done
+        for pattern in ${{ inputs.dont-search-in }}; do
+          ARGS="$ARGS --dont-search-in '$pattern'"
+        done
+        for argument in ${{ inputs.pytest-arguments }}; do
+          ARGS="$ARGS --pytest-argument='$argument'"
+        done
+        TREES=""
+        for tree in ${{ inputs.trees }}; do
+          TREES="$TREES '$tree'"
+        done
+        set +f
+        eval "assert-pytest-fixture-is-requested $ARGS $TREES"
+      shell: bash
+  using: composite
