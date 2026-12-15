@@ -90,6 +90,18 @@ def test_registered_walks_every_definition() -> None:
 
 
 @pytest.mark.unit
+def test_registered_asks_a_manager_that_lists_its_definitions() -> None:
+    definition = _fixturedef("config")
+    manager = SimpleNamespace(_get_all_fixture_defs=lambda: [definition])
+    assert list(_registered(SimpleNamespace(_fixturemanager=manager))) == [definition]
+
+
+@pytest.mark.unit
+def test_registered_is_empty_for_a_manager_it_cannot_read() -> None:
+    assert not list(_registered(SimpleNamespace(_fixturemanager=SimpleNamespace())))
+
+
+@pytest.mark.unit
 def test_registered_is_empty_without_a_manager() -> None:
     assert not list(_registered(SimpleNamespace()))
 
@@ -134,6 +146,14 @@ def test_the_plugin_reads_the_registered_fixtures() -> None:
     plugin, collection = _plugin()
     plugin.pytest_collection_modifyitems(_session({"config": [_fixturedef("config")]}), [])
     assert Definition("test/conftest.py", 3, "config") in collection.defined
+
+
+@pytest.mark.unit
+def test_the_plugin_counts_a_registered_fixture_without_source() -> None:
+    plugin, collection = _plugin()
+    session = _session({"built": [SimpleNamespace(argname="built")]})
+    plugin.pytest_collection_modifyitems(session, [])
+    assert collection.registered == 1
 
 
 @pytest.mark.unit

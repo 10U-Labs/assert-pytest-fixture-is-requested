@@ -7,6 +7,8 @@ import sys
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+import pytest
+
 from .collector import Collection, Definition, collect
 from .scanner import Requests, read_requests
 
@@ -262,6 +264,14 @@ def _scan(args: argparse.Namespace) -> ScanResult:
     if collection.errors:
         for nodeid in collection.errors:
             print(f"Error: collection failed for {nodeid}", file=sys.stderr)
+        result.had_error = True
+
+    if not collection.registered:
+        print(
+            f"Error: read no fixtures from pytest {pytest.__version__}, "
+            "not even its own, so nothing was checked",
+            file=sys.stderr,
+        )
         result.had_error = True
 
     paths = [path for tree in args.trees for path in walk_python_files(tree)]

@@ -28,6 +28,7 @@ class Definition:
 class Collection:
     defined: set[Definition] = field(default_factory=set)
     requested: dict[Definition, set[str]] = field(default_factory=dict)
+    registered: int = 0
     items: int = 0
     errors: list[str] = field(default_factory=list)
 
@@ -83,6 +84,7 @@ class _Plugin:
 
     def _read_defined(self, session: Any) -> None:
         for fixturedef in _registered(session):
+            self.collection.registered += 1
             definition = _definition_of(fixturedef, self.root)
             if definition is not None:
                 self.collection.defined.add(definition)
@@ -94,10 +96,11 @@ class _Plugin:
 
 def _registered(session: Any) -> Iterator[Any]:
     manager = getattr(session, "_fixturemanager", None)
-    mapping = getattr(manager, "_arg2fixturedefs", None)
-    if not mapping:
+    list_definitions = getattr(manager, "_get_all_fixture_defs", None)
+    if list_definitions is not None:
+        yield from list_definitions()
         return
-    for fixturedefs in mapping.values():
+    for fixturedefs in getattr(manager, "_arg2fixturedefs", {}).values():
         yield from fixturedefs
 
 

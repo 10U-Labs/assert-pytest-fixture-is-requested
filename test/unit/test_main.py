@@ -24,7 +24,7 @@ def _tree(tmp_path: Path) -> str:
 
 
 def _found(*definitions: Definition) -> Collection:
-    return Collection(defined=set(definitions), items=1)
+    return Collection(defined=set(definitions), registered=len(definitions), items=1)
 
 
 def _exit_code(arguments: list[str]) -> int:
@@ -69,7 +69,20 @@ def test_a_missing_tree_is_named(tmp_path: Path, capsys: pytest.CaptureFixture[s
 
 @pytest.mark.unit
 def test_a_clean_collection_exits_zero(tmp_path: Path) -> None:
-    assert _run([_tree(tmp_path)], Collection(items=1)) == cli.EXIT_SUCCESS
+    assert _run([_tree(tmp_path)], Collection(registered=1, items=1)) == cli.EXIT_SUCCESS
+
+
+@pytest.mark.unit
+def test_a_collection_registering_nothing_exits_two(tmp_path: Path) -> None:
+    assert _run([_tree(tmp_path)], Collection(items=1)) == cli.EXIT_ERROR
+
+
+@pytest.mark.unit
+def test_a_collection_registering_nothing_names_the_pytest_version(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _run([_tree(tmp_path)], Collection(items=1))
+    assert f"pytest {pytest.__version__}" in capsys.readouterr().err
 
 
 @pytest.mark.unit
@@ -97,13 +110,13 @@ def test_fail_fast_keeps_one_finding(tmp_path: Path, capsys: pytest.CaptureFixtu
 
 @pytest.mark.unit
 def test_a_collection_error_exits_two(tmp_path: Path) -> None:
-    collection = Collection(items=1, errors=["test/test_broken.py"])
+    collection = Collection(registered=1, items=1, errors=["test/test_broken.py"])
     assert _run([_tree(tmp_path)], collection) == cli.EXIT_ERROR
 
 
 @pytest.mark.unit
 def test_a_collection_error_is_named(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    collection = Collection(items=1, errors=["test/test_broken.py"])
+    collection = Collection(registered=1, items=1, errors=["test/test_broken.py"])
     _run([_tree(tmp_path)], collection)
     assert "test/test_broken.py" in capsys.readouterr().err
 
@@ -112,7 +125,7 @@ def test_a_collection_error_is_named(tmp_path: Path, capsys: pytest.CaptureFixtu
 def test_an_unreadable_file_exits_two(tmp_path: Path) -> None:
     tree = _tree(tmp_path)
     (tmp_path / "test" / "broken.py").write_text("def (\n", encoding="utf-8")
-    assert _run([tree], Collection(items=1)) == cli.EXIT_ERROR
+    assert _run([tree], Collection(registered=1, items=1)) == cli.EXIT_ERROR
 
 
 @pytest.mark.unit
@@ -125,13 +138,13 @@ def test_quiet_prints_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]
 
 @pytest.mark.unit
 def test_verbose_reports_the_totals(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    _run([_tree(tmp_path), "--verbose"], Collection(items=7))
+    _run([_tree(tmp_path), "--verbose"], Collection(registered=1, items=7))
     assert "Items collected: 7" in capsys.readouterr().out
 
 
 @pytest.mark.unit
 def test_verbose_reports_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    collection = Collection(items=1, errors=["test/test_broken.py"])
+    collection = Collection(registered=1, items=1, errors=["test/test_broken.py"])
     _run([_tree(tmp_path), "--verbose"], collection)
     assert "Errors occurred" in capsys.readouterr().out
 

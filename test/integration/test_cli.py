@@ -119,3 +119,20 @@ def test_a_missing_tree_exits_two(run_cli, tmp_path: Path) -> None:
 @pytest.mark.integration
 def test_a_missing_tree_is_named(run_cli, tmp_path: Path) -> None:
     assert "nowhere" in run_cli(["nowhere"], tmp_path)[2]
+
+
+@pytest.mark.integration
+def test_a_conftest_that_will_not_import_exits_two(run_cli, write_tree) -> None:
+    tree = write_tree(
+        {
+            "test/conftest.py": "import a_module_nobody_wrote\n",
+            "test/test_thing.py": "def test_anything():\n    assert True\n",
+        }
+    )
+    assert run_cli(ARGUMENTS, tree)[0] == 2
+
+
+@pytest.mark.integration
+def test_an_argument_pytest_refuses_exits_two(run_cli, requested_tree: Path) -> None:
+    arguments = [*ARGUMENTS, "--pytest-argument=--no-such-flag"]
+    assert run_cli(arguments, requested_tree)[0] == 2

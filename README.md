@@ -122,6 +122,10 @@ A collection error exits 2 rather than 1, because a file that fails to
 import registers none of its requests and would make live fixtures look
 dead.
 
+Reading no fixtures at all exits 2 as well. pytest registers fixtures of
+its own in every session, so none means that the collection never ran, or
+that this version of pytest keeps them somewhere the tool does not look.
+
 ## GitHub Actions
 
 ```yaml
