@@ -1,0 +1,86 @@
+---
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+jobs:
+  assert-no-comments:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install assert-no-comments
+      - name: assert-no-comments
+        run: >-
+          assert-no-comments
+          --verbose
+          .github/actions/summarize-commits
+          .github/workflows/markdownlint.yml
+  markdownlint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install -g markdownlint-cli
+      - name: markdownlint
+        run: markdownlint '**/*.md'
+  summarize-commits:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/summarize-commits
+      - name: Summarize pushed commits
+        uses: ./.github/actions/summarize-commits
+  yamllint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install assert-no-inline-directives yamllint
+      - if: ${{ !cancelled() }}
+        name: assert-no-inline-directives
+        run: >-
+          assert-no-inline-directives
+          --tools yamllint
+          --verbose
+          .github/actions/summarize-commits/action.yml
+          .github/workflows/markdownlint.yml
+      - if: ${{ !cancelled() }}
+        name: yamllint
+        run: |
+          EMPTY_LINES='empty-lines: {max: 0, max-start: 0, max-end: 1}'
+          KEY_ORDERING='key-ordering: enable'
+          TRUTHY='truthy: {allowed-values: ["true", "false", "on"]}'
+          RULES="$EMPTY_LINES, $KEY_ORDERING, $TRUTHY"
+          yamllint --strict --format github \
+            --config-data "{extends: default, rules: {$RULES}}" \
+            .github/actions/summarize-commits/action.yml \
+            .github/workflows/markdownlint.yml
+name: markdownlint
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**/*.md"
+      - ".github/actions/summarize-commits/**"
+      - ".github/workflows/markdownlint.yml"
