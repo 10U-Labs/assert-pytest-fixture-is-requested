@@ -1,5 +1,3 @@
-"""End-to-end test configuration."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -29,7 +27,6 @@ BRIDGE = "import sys\nsys.path.insert(0, 'lib/python')\nfrom fixtures.unit impor
 
 @pytest.fixture
 def library_tree(write_tree: Callable[[dict[str, str]], Path]) -> Path:
-    """A library package whose only requester is the suite that tests it."""
     return write_tree(
         {
             "lib/python/fixtures/__init__.py": "",

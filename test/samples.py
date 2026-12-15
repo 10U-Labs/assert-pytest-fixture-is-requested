@@ -1,5 +1,3 @@
-"""Sample source trees the integration and end-to-end tiers are run against."""
-
 from __future__ import annotations
 
 REQUESTED_CONFTEST = """\
@@ -93,32 +91,6 @@ def reader(request):
 GETFIXTUREVALUE_TEST = """\
 def test_reads_reader(reader):
     assert reader == 1
-"""
-
-DYNAMIC_FACTORY = """\
-import pytest
-
-
-def build(name):
-    def test_dynamic(self, request):
-        assert request.getfixturevalue(name)
-
-    return type("TestDynamic", (), {"test_dynamic": test_dynamic})
-"""
-
-DYNAMIC_CONFTEST = """\
-import pytest
-
-
-@pytest.fixture
-def reached_by_string():
-    return 1
-"""
-
-DYNAMIC_TEST = """\
-from factory import build
-
-TestDynamic = build("reached_by_string")
 """
 
 SHADOWED_PARENT_CONFTEST = """\

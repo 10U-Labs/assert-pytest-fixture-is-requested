@@ -1,5 +1,3 @@
-"""Command-line interface for assert-pytest-fixture-is-requested."""
-
 from __future__ import annotations
 
 import argparse
@@ -30,15 +28,6 @@ MESSAGE = "is asked for by nothing that pytest reaches"
 
 @dataclass
 class ScanResult:
-    """The outcome of one run over a set of trees.
-
-    Attributes:
-        findings: The fixtures nothing asks for.
-        defined: How many fixtures were registered.
-        items: How many test items were collected.
-        had_error: Whether anything went wrong that makes the answer unsafe.
-    """
-
     findings: list[Definition] = field(default_factory=list)
     defined: int = 0
     items: int = 0
@@ -46,7 +35,6 @@ class ScanResult:
 
 
 def create_parser() -> argparse.ArgumentParser:
-    """Create the argument parser for the CLI."""
     parser = argparse.ArgumentParser(
         prog="assert-pytest-fixture-is-requested",
         description=(
@@ -156,14 +144,6 @@ def create_parser() -> argparse.ArgumentParser:
 
 
 def walk_python_files(directory: str) -> list[str]:
-    """Find every Python file under a directory.
-
-    Args:
-        directory: The directory to walk.
-
-    Returns:
-        The Python files below it.
-    """
     found: list[str] = []
     for root, directories, filenames in os.walk(directory):
         directories[:] = [name for name in directories if name not in SKIPPED_DIRECTORIES]
@@ -176,15 +156,6 @@ def walk_python_files(directory: str) -> list[str]:
 
 
 def package_of(path: str, defined_in: Sequence[str]) -> str | None:
-    """Name the package a fixture's file belongs to.
-
-    Args:
-        path: The file the fixture is written in.
-        defined_in: The trees the own-tests exclusion applies to.
-
-    Returns:
-        The package name, or None where the file lies outside those trees.
-    """
     normalised = os.path.normpath(path)
     for tree in defined_in:
         prefix = os.path.normpath(tree) + os.sep
@@ -195,16 +166,6 @@ def package_of(path: str, defined_in: Sequence[str]) -> str | None:
 
 
 def is_own_test(requester: str, package: str, patterns: Sequence[str]) -> bool:
-    """Check whether a requester is the suite written to exercise a package.
-
-    Args:
-        requester: The file whose item resolved the fixture.
-        package: The package the fixture is published from.
-        patterns: The own-tests path patterns.
-
-    Returns:
-        True when the requester is that package's own test suite.
-    """
     normalised = os.path.normpath(requester)
     for pattern in patterns:
         prefix = os.path.normpath(pattern.replace(PACKAGE_TOKEN, package))
@@ -221,18 +182,6 @@ def crediting_requesters(
     defined_in: Sequence[str],
     patterns: Sequence[str],
 ) -> set[str]:
-    """Find the requesters that count towards a fixture being asked for.
-
-    Args:
-        definition: The fixture to weigh.
-        collection: What the pytest collection reached.
-        defined_in: The trees the own-tests exclusion applies to.
-        patterns: The own-tests path patterns.
-
-    Returns:
-        The requesters that credit it, which is all of them where no exclusion
-        applies.
-    """
     requesters = collection.requested.get(definition, set())
     package = package_of(definition.path, defined_in) if patterns else None
     if package is None:
@@ -245,18 +194,6 @@ def crediting_requesters(
 
 
 def in_scope(definition: Definition, files: frozenset[str]) -> bool:
-    """Check whether a fixture was written in one of the trees handed over.
-
-    A collection registers pytest's own fixtures and every plugin's alongside
-    the tree's, and none of those is the caller's to delete.
-
-    Args:
-        definition: The fixture to place.
-        files: The Python files the trees hold.
-
-    Returns:
-        True when the fixture is written in one of them.
-    """
     return os.path.normpath(definition.path) in files
 
 
@@ -267,18 +204,6 @@ def unrequested(
     defined_in: Sequence[str],
     patterns: Sequence[str],
 ) -> list[Definition]:
-    """Find the fixtures nothing asks for.
-
-    Args:
-        collection: What the pytest collection reached.
-        requests: The string requests read out of the source.
-        files: The Python files the trees hold.
-        defined_in: The trees the own-tests exclusion applies to.
-        patterns: The own-tests path patterns.
-
-    Returns:
-        The unrequested fixtures, in path and line order.
-    """
     findings = [
         definition
         for definition in collection.defined
@@ -292,13 +217,6 @@ def unrequested(
 def output_findings(
     findings: Sequence[Definition], count_mode: bool = False, annotate: bool = False
 ) -> None:
-    """Print findings in the requested format.
-
-    Args:
-        findings: The findings to print.
-        count_mode: Print only how many there are.
-        annotate: Print each as a GitHub Actions ::error annotation.
-    """
     if count_mode:
         print(len(findings))
         return
@@ -313,15 +231,6 @@ def output_findings(
 
 
 def determine_exit_code(result: ScanResult, warn_only: bool = False) -> int:
-    """Choose the exit code for a result.
-
-    Args:
-        result: The scan result.
-        warn_only: Always succeed when true.
-
-    Returns:
-        0 for success, 1 for findings, 2 for errors.
-    """
     if warn_only:
         return EXIT_SUCCESS
     if result.had_error:
@@ -332,7 +241,6 @@ def determine_exit_code(result: ScanResult, warn_only: bool = False) -> int:
 
 
 def _report(result: ScanResult, args: argparse.Namespace) -> None:
-    """Print whatever the chosen output mode asks for."""
     if args.quiet:
         return
     output_findings(result.findings, args.count, args.annotate)
@@ -346,7 +254,6 @@ def _report(result: ScanResult, args: argparse.Namespace) -> None:
 
 
 def _scan(args: argparse.Namespace) -> ScanResult:
-    """Run one collection and one read, and weigh the two together."""
     result = ScanResult()
 
     collection = collect(args.trees, args.rootdir, args.import_mode, args.pytest_argument)
@@ -376,11 +283,6 @@ def _scan(args: argparse.Namespace) -> ScanResult:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Run the CLI.
-
-    Args:
-        argv: Command-line arguments, defaulting to sys.argv[1:].
-    """
     args = create_parser().parse_args(argv)
 
     missing = [tree for tree in args.trees if not os.path.exists(tree)]
